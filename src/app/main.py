@@ -1,6 +1,8 @@
 """HTTP-шар сервісу."""
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from app import __version__
 from app.config import settings
@@ -10,6 +12,38 @@ from app.storage import storage
 app = FastAPI(title=settings.app_name, version=__version__)
 
 print(f"Стартує {settings.app_name}, оточення {settings.app_env}")
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    messages = {
+        "missing": "Обов'язкове поле.",
+        "string_too_short": "Поле не може бути порожнім.",
+        "string_too_long": "Введений текст занадто довгий.",
+        "string_type": "Потрібно ввести текст.",
+        "int_parsing": "Потрібно ввести ціле число.",
+        "enum": "Вибрано недопустиме значення.",
+        "json_invalid": "Некоректний формат JSON.",
+    }
+
+    errors = []
+
+    for error in exc.errors():
+        field = ".".join(str(part) for part in error["loc"][1:])
+        message = messages.get(
+            error["type"], "Перевірте правильність введених даних."
+        )
+
+        errors.append({
+            "field": field or "body",
+            "message": message,
+        })
+
+    return JSONResponse(
+        status_code=422,
+        content={"errors": errors},
+    )
 
 
 @app.get("/health")
