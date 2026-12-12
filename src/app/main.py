@@ -13,10 +13,9 @@ app = FastAPI(title=settings.app_name, version=__version__)
 
 print(f"Стартує {settings.app_name}, оточення {settings.app_env}")
 
+
 @app.exception_handler(RequestValidationError)
-async def validation_error_handler(
-    request: Request, exc: RequestValidationError
-) -> JSONResponse:
+async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
     messages = {
         "missing": "Обов'язкове поле.",
         "string_too_short": "Поле не може бути порожнім.",
@@ -31,14 +30,14 @@ async def validation_error_handler(
 
     for error in exc.errors():
         field = ".".join(str(part) for part in error["loc"][1:])
-        message = messages.get(
-            error["type"], "Перевірте правильність введених даних."
-        )
+        message = messages.get(error["type"], "Перевірте правильність введених даних.")
 
-        errors.append({
-            "field": field or "body",
-            "message": message,
-        })
+        errors.append(
+            {
+                "field": field or "body",
+                "message": message,
+            }
+        )
 
     return JSONResponse(
         status_code=422,
@@ -91,9 +90,6 @@ def get_item(item_id: int) -> Item:
 @app.delete("/items/{item_id}", status_code=204)
 def delete_item(item_id: int) -> Response:
     if not storage.delete(item_id):
-        raise HTTPException(
-            status_code=404,
-            detail="Запис не знайдено"
-        )
+        raise HTTPException(status_code=404, detail="Запис не знайдено")
 
     return Response(status_code=204)

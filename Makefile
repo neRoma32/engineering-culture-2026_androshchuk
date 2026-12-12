@@ -25,6 +25,7 @@ $(VENV)/bin/python:
 install: $(VENV)/bin/python
 
 lint: install
+	$(PY) -m ruff format --check .
 	$(PY) -m ruff check .
 
 test: install
