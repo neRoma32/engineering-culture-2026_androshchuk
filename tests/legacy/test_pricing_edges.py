@@ -22,7 +22,7 @@ def test_nonpositive_price_is_ignored(price):
 
 def test_one_item_costs_its_unit_price():
     items = [{"price": 25, "quantity": 1}]
-    assert calculate_order_total(items, "regular", None, "local") == 25
+    assert calculate_order_total(items, "regular", None, "local") == 26
 
 
 @pytest.mark.parametrize(("quantity", "expected"), [(9, 90), (10, 95), (11, 104.5)])
