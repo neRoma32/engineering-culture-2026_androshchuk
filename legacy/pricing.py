@@ -29,12 +29,13 @@ PRICE_DECIMALS = 2
 def _calculate_subtotal(items):
     total = 0
     for item in items:
-        if item["quantity"] > 0:
-            if item["price"] > 0:
-                line = item["price"] * item["quantity"]
-                if item["quantity"] >= BULK_MIN_QUANTITY:
-                    line = line - line * BULK_DISCOUNT_RATE
-                total = total + line
+        if not (item["quantity"] > 0 and item["price"] > 0):
+            continue
+
+        line = item["price"] * item["quantity"]
+        if item["quantity"] >= BULK_MIN_QUANTITY:
+            line = line - line * BULK_DISCOUNT_RATE
+        total = total + line
     return total
 
 
