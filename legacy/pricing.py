@@ -29,7 +29,7 @@ REDUCED_INTERNATIONAL_FEE = 100
 PRICE_DECIMALS = 2
 
 
-def calculate_order_total(items, customer_type, promo_code, region):
+def _calculate_subtotal(items):
     total = 0
     for item in items:
         if item["quantity"] > 0:
@@ -38,6 +38,11 @@ def calculate_order_total(items, customer_type, promo_code, region):
                 if item["quantity"] >= BULK_MIN_QUANTITY:
                     line = line - line * BULK_DISCOUNT_RATE
                 total = total + line
+    return total
+
+
+def calculate_order_total(items, customer_type, promo_code, region):
+    total = _calculate_subtotal(items)
 
     if customer_type == "regular":
         if total > LARGE_ORDER_THRESHOLD:
