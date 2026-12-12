@@ -10,12 +10,9 @@ BULK_DISCOUNT_RATE = 0.05
 
 DISCOUNT_THRESHOLD = 500
 LARGE_ORDER_THRESHOLD = 1000
-REGULAR_RATE = 0.05
-REGULAR_LARGE_RATE = 0.10
-VIP_RATE = 0.10
-VIP_LARGE_RATE = 0.15
-STAFF_RATE = 0.15
-STAFF_LARGE_RATE = 0.20
+REGULAR_RATES = (0.05, 0.10)
+VIP_RATES = (0.10, 0.15)
+STAFF_RATES = (0.15, 0.20)
 
 WELCOME_RATE = 0.05
 SPRING_THRESHOLD = 300
@@ -41,24 +38,29 @@ def _calculate_subtotal(items):
     return total
 
 
+def _apply_customer_discount(total, customer_type):
+    if customer_type == "regular":
+        standard_rate, large_rate = REGULAR_RATES
+    elif customer_type == "vip":
+        standard_rate, large_rate = VIP_RATES
+    elif customer_type == "staff":
+        standard_rate, large_rate = STAFF_RATES
+    else:
+        return total
+
+    if total > LARGE_ORDER_THRESHOLD:
+        rate = large_rate
+    elif total > DISCOUNT_THRESHOLD:
+        rate = standard_rate
+    else:
+        return total
+
+    return total - total * rate
+
+
 def calculate_order_total(items, customer_type, promo_code, region):
     total = _calculate_subtotal(items)
-
-    if customer_type == "regular":
-        if total > LARGE_ORDER_THRESHOLD:
-            total = total - total * REGULAR_LARGE_RATE
-        elif total > DISCOUNT_THRESHOLD:
-            total = total - total * REGULAR_RATE
-    elif customer_type == "vip":
-        if total > LARGE_ORDER_THRESHOLD:
-            total = total - total * VIP_LARGE_RATE
-        elif total > DISCOUNT_THRESHOLD:
-            total = total - total * VIP_RATE
-    elif customer_type == "staff":
-        if total > LARGE_ORDER_THRESHOLD:
-            total = total - total * STAFF_LARGE_RATE
-        elif total > DISCOUNT_THRESHOLD:
-            total = total - total * STAFF_RATE
+    total = _apply_customer_discount(total, customer_type)
 
     if promo_code == "WELCOME":
         total = total - total * WELCOME_RATE
