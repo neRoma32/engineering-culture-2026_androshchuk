@@ -58,30 +58,30 @@ def _apply_customer_discount(total, customer_type):
     return total - total * rate
 
 
+def _apply_promo_code(total, promo_code):
+    if promo_code == "WELCOME":
+        total = total - total * WELCOME_RATE
+    if promo_code == "SPRING" and total > SPRING_THRESHOLD:
+        total = total - SPRING_DISCOUNT_AMOUNT
+    return total
+
+
+def _delivery_fee(total, region):
+    if region == "local":
+        return 0
+    if region == "national":
+        return 0 if total > DELIVERY_THRESHOLD else NATIONAL_FEE
+    if total > DELIVERY_THRESHOLD:
+        return REDUCED_INTERNATIONAL_FEE
+    return INTERNATIONAL_FEE
+
+
 def calculate_order_total(items, customer_type, promo_code, region):
     total = _calculate_subtotal(items)
     total = _apply_customer_discount(total, customer_type)
+    total = _apply_promo_code(total, promo_code)
+    total = total + _delivery_fee(total, region)
 
-    if promo_code == "WELCOME":
-        total = total - total * WELCOME_RATE
-    if promo_code == "SPRING":
-        if total > SPRING_THRESHOLD:
-            total = total - SPRING_DISCOUNT_AMOUNT
-
-    if region == "local":
-        delivery = 0
-    elif region == "national":
-        if total > DELIVERY_THRESHOLD:
-            delivery = 0
-        else:
-            delivery = NATIONAL_FEE
-    else:
-        if total > DELIVERY_THRESHOLD:
-            delivery = REDUCED_INTERNATIONAL_FEE
-        else:
-            delivery = INTERNATIONAL_FEE
-
-    total = total + delivery
     if total < 0:
         total = 0
     return round(total, PRICE_DECIMALS)
