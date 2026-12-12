@@ -1,3 +1,5 @@
+[![CI](https://github.com/neRoma32/engineering-culture-2026_androshchuk/actions/workflows/ci.yml/badge.svg)](https://github.com/neRoma32/engineering-culture-2026_androshchuk/actions/workflows/ci.yml)
+
 # Helpdesk кафедри
 
 Helpdesk кафедри — це вебсервіс для роботи із заявками студентів та працівників кафедри. Користувачі можуть створювати заявки з описом проблеми, переглядати список заявок та інформацію про окрему заявку. Кожна заявка має назву, опис, статус та дату створення. Сервіс розроблений на Python з використанням FastAPI.
