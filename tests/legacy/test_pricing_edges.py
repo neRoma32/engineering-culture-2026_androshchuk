@@ -104,3 +104,54 @@ def test_promo_is_applied_after_customer_discount(promo, expected):
     items = [{"price": 600, "quantity": 1}]
     # VIP залишає 540. WELCOME віднімає 27, а SPRING віднімає 50.
     assert calculate_order_total(items, "vip", promo, "local") == expected
+
+
+@pytest.mark.parametrize(
+    ("region", "amount", "expected"),
+    [
+        ("local", 800, 800),
+        ("national", 799, 859),
+        ("national", 800, 860),
+        ("national", 800.004, 800),  # До округлення сума вже перевищує 800.
+        ("national", 801, 801),
+        ("international", 799, 949),
+        ("international", 800, 950),
+        ("international", 801, 901),
+        ("unknown", 800, 950),
+        ("unknown", 801, 901),
+    ],
+)
+def test_delivery_thresholds(region, amount, expected):
+    # Гість не має клієнтської знижки, тож сума для доставки дорівнює ціні.
+    items = [{"price": amount, "quantity": 1}]
+    assert calculate_order_total(items, "guest", None, region) == expected
+
+
+def test_delivery_uses_total_after_customer_discount_and_promo():
+    items = [{"price": 1000, "quantity": 1}]
+    # Після знижки staff і SPRING маємо 850 − 50 = 800. Доставка ще коштує 60.
+    assert calculate_order_total(items, "staff", "SPRING", "national") == 860
+
+
+def test_welcome_discount_can_make_national_delivery_payable():
+    items = [{"price": 840, "quantity": 1}]
+    # 840 − 42 = 798, тому до суми додається 60 за доставку.
+    assert calculate_order_total(items, "guest", "WELCOME", "national") == 858
+
+
+def test_bulk_discount_changes_the_customer_tier_before_promo_and_delivery():
+    items = [{"price": 105, "quantity": 10}]
+    # 1050 → 997,50 після оптової знижки → 897,75 для VIP → 847,75 + 100.
+    assert calculate_order_total(items, "vip", "SPRING", "international") == 947.75
+
+
+@pytest.mark.parametrize(("price", "expected"), [(10.125, 10.12), (10.375, 10.38)])
+def test_final_total_rounds_half_to_even(price, expected):
+    items = [{"price": price, "quantity": 1}]
+    assert calculate_order_total(items, "regular", None, "local") == expected
+
+
+def test_rounding_happens_after_adding_the_lines():
+    items = [{"price": 1.004, "quantity": 1}, {"price": 2.004, "quantity": 1}]
+    # Сума 3,008 округлюється до 3,01. Округлення кожної позиції дало б 3,00.
+    assert calculate_order_total(items, "regular", None, "local") == 3.01
