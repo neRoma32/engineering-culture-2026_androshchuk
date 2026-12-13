@@ -10,6 +10,17 @@ Helpdesk кафедри — це вебсервіс для роботи із з�
 - Git
 - Make
 - Linux або WSL для Windows
+- Docker для запуску сервісу в контейнері
+
+## Запуск з релізу
+
+Для запуску з готового образу достатньо Docker.
+
+```bash
+docker run --rm -p 8000:8000 ghcr.io/neroma32/engineering-culture-2026_androshchuk:v0.1.0
+```
+
+Перевірити версію та стан сервісу можна за адресою http://127.0.0.1:8000/health.
 
 ## Запуск
 
