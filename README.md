@@ -14,13 +14,15 @@ Helpdesk кафедри — це вебсервіс для роботи із з�
 
 ## Запуск з релізу
 
-Для запуску з готового образу достатньо Docker.
+Для запуску з готового образу достатньо Docker. Починаючи з версії 0.1.1, потрібно явно задати змінну `APP_ENV`.
 
 ```bash
-docker run --rm -p 8000:8000 ghcr.io/neroma32/engineering-culture-2026_androshchuk:v0.1.0
+docker run --rm -p 8000:8000 -e APP_ENV=production ghcr.io/neroma32/engineering-culture-2026_androshchuk:v0.1.1
 ```
 
 Перевірити версію та стан сервісу можна за адресою http://127.0.0.1:8000/health.
+
+[Як відновити попередню версію 0.1.0](docs/rollback.md)
 
 ## Запуск
 
@@ -31,7 +33,7 @@ git clone https://github.com/neRoma32/engineering-culture-2026_androshchuk.git
 cd engineering-culture-2026_androshchuk
 ```
 
-Запуск сервісу:
+Перед локальним запуском задайте `APP_ENV=local` у файлі `.env` в корені проєкту. Якщо файла ще немає, створіть його на основі `.env.example`.
 
 ```bash
 make run
