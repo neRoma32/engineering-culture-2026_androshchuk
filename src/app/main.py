@@ -1,19 +1,79 @@
 """HTTP-шар сервісу."""
 
+import logging
+import re
+from time import perf_counter
+from uuid import uuid4
+
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 
 from app import __version__
 from app.config import settings
 from app.models import Item, ItemCreate, ItemStatus
+from app.observability import Metrics, events, requests
 from app.storage import storage
 from app.summary import router as summary_router
 
 app = FastAPI(title=settings.app_name, version=__version__, lifespan=settings.lifespan)
 
-print(f"Стартує {settings.app_name}, оточення {settings.app_env}")
+events.setLevel(logging.getLevelNamesMapping().get(settings.log_level.upper(), logging.INFO))
+request_metrics = Metrics()
 app.include_router(summary_router)
+
+
+@app.middleware("http")
+async def observe(request: Request, call_next):
+    request_id = uuid4().hex
+    request.state.request_id = request_id
+    started = perf_counter()
+    status = 500
+    fields = {}
+    try:
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        status = response.status_code
+        return response
+    except Exception as exc:
+        fields["exception"] = type(exc).__name__
+        raise
+    finally:
+        duration = round((perf_counter() - started) * 1000, 3)
+        request_metrics.record(status, duration)
+        # Не записуємо довільний текст із URL, параметри пошуку чи тіло.
+        path = getattr(request.scope.get("route"), "path", "<unmatched>")
+        if re.fullmatch(r"/items/[0-9]{1,9}", request.scope["path"]):
+            path = request.scope["path"]
+            if status == 404:
+                fields["reason"] = "item_not_found"
+        if hasattr(request.state, "validation_error"):
+            fields["reason"] = request.state.validation_error
+        fields.update(
+            request_id=request_id,
+            method=request.method,
+            path=path,
+            status=status,
+            duration_ms=duration,
+        )
+        level = (
+            logging.ERROR if status >= 500 else logging.WARNING if status >= 400 else logging.INFO
+        )
+        requests.log(level, "request", extra={"fields": fields})
+
+
+@app.exception_handler(Exception)
+async def server_error(request: Request, exc: Exception):
+    return PlainTextResponse(
+        "Internal Server Error",
+        status_code=500,
+        headers={"X-Request-ID": request.state.request_id},
+    )
+
+
+@app.get("/metrics")
+def metrics():
+    return request_metrics.snapshot()
 
 
 @app.exception_handler(RequestValidationError)
@@ -28,6 +88,7 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
         "json_invalid": "Некоректний формат JSON.",
     }
 
+    request.state.validation_error = exc.errors()[0]["type"] if exc.errors() else "invalid"
     errors = []
 
     for error in exc.errors():
@@ -75,9 +136,12 @@ def list_items(
 
 
 @app.post("/items", response_model=Item, status_code=201)
-def create_item(payload: ItemCreate) -> Item:
+def create_item(payload: ItemCreate, request: Request) -> Item:
     item = storage.add(payload)
-    print(f"Створено запис {item.id}")
+    events.info(
+        "item.created",
+        extra={"fields": {"request_id": request.state.request_id, "item_id": item.id}},
+    )
     return item
 
 
