@@ -2,7 +2,7 @@
 
 ## Статус
 
-Accepted, 17.12.2026
+Accepted, 17.12.2026, https://github.com/neRoma32/engineering-culture-2026_androshchuk/pull/45
 
 ## Контекст
 
