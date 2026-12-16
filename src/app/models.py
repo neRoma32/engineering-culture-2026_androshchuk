@@ -14,7 +14,7 @@ class ItemStatus(str, Enum):
 
 class ItemCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
-    description: str = ""
+    description: str = Field(default="", max_length=2000)
     status: ItemStatus = ItemStatus.new
 
 
