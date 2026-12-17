@@ -13,6 +13,7 @@ from app import __version__
 from app.config import settings
 from app.models import Item, ItemCreate, ItemStatus
 from app.observability import Metrics, events, requests
+from app.reports import router as reports_router
 from app.storage import storage
 from app.summary import router as summary_router
 
@@ -21,6 +22,7 @@ app = FastAPI(title=settings.app_name, version=__version__, lifespan=settings.li
 events.setLevel(logging.getLevelNamesMapping().get(settings.log_level.upper(), logging.INFO))
 request_metrics = Metrics()
 app.include_router(summary_router)
+app.include_router(reports_router)
 
 
 @app.middleware("http")
