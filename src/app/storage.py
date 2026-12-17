@@ -8,7 +8,6 @@
 
 from datetime import UTC, datetime
 
-from app.archive import window
 from app.models import Item, ItemCreate
 
 
@@ -29,7 +28,6 @@ class ItemStorage:
 
     def list_all(self) -> list[Item]:
         items = list(self._items.values())
-        window.observe(len(items))
         return items
 
     def get(self, item_id: int) -> Item | None:
